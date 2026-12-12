@@ -309,6 +309,16 @@ class ObjectStorageTest(unittest.TestCase):
 
         with self.assertRaises(TemporaryProcessingError):
             self.storage.delete_job_temp(job_id)
-            
+
+    def test_delete_failed_pdf(self) -> None:
+        job_id = str(uuid4())
+
+        self.storage.delete_failed_pdf(job_id)
+
+        self.client.delete_object.assert_called_once_with(
+            Bucket="test-bucket",
+            Key=f"results/{job_id}.pdf",
+        )
+
 if __name__ == "__main__":
     unittest.main()

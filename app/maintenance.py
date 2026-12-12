@@ -1,5 +1,6 @@
 import logging
-
+from app.dead_letter import DeadLetterQueue
+from app.models import JobStatus
 from app.errors import (
     PermanentProcessingError,
     TemporaryProcessingError,
@@ -19,10 +20,12 @@ class Maintenance:
         state_store: YdbJobStateStore,
         queue: YmqJobQueue,
         storage: ObjectStorage,
+        dead_letter: DeadLetterQueue | None = None,
     ) -> None:
         self.state_store = state_store
         self.queue = queue
         self.storage = storage
+        self.dead_letter = dead_letter
 
     def expire_jobs(self) -> int:
         expired = 0
@@ -70,13 +73,18 @@ class Maintenance:
     def cleanup_jobs(self) -> int:
         cleaned = 0
 
-        for job_id in (
+        for job_id, status in (
             self.state_store.list_cleanup_pending()
         ):
             try:
                 deleted = self.storage.delete_job_temp(
                     job_id
                 )
+
+                if status == JobStatus.ERROR:
+                    self.storage.delete_failed_pdf(
+                        job_id
+                    )
 
                 if self.state_store.mark_cleaned(job_id):
                     cleaned += 1
@@ -108,6 +116,11 @@ class Maintenance:
             "recovered": recovered,
             "cleaned": cleaned,
         }
+
+        if self.dead_letter is not None:
+            result["dead_letters"] = (
+                self.dead_letter.drain()
+            )
 
         logger.info(
             "Maintenance completed: %s",

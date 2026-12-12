@@ -10,7 +10,7 @@ from app.job_state import (
     JobLease,
     YdbJobStateStore,
 )
-from app.models import JobStage
+from app.models import JobStage, JobStatus
 
 
 class YdbJobStateStoreTest(unittest.TestCase):
@@ -342,7 +342,7 @@ class YdbJobStateStoreTest(unittest.TestCase):
 
         query, _ = self.query_and_parameters()
 
-        self.assertIn('Interval("PT900S")', query)
+        self.assertIn('Interval("PT780S")', query)
         self.assertIn("created_at <=", query)
 
     def test_expire_overdue(self) -> None:
@@ -398,9 +398,18 @@ class YdbJobStateStoreTest(unittest.TestCase):
         self.assertIn("created_at >", query)
 
     def test_list_cleanup_pending(self) -> None:
+        self.pool.execute_with_retries.return_value = [
+            SimpleNamespace(
+                rows=[{
+                    "id": self.lease.id,
+                    "status": "COMPLETED",
+                }]
+            )
+        ]
+
         self.assertEqual(
             self.store.list_cleanup_pending(),
-            [self.lease.id],
+            [(self.lease.id, JobStatus.COMPLETED)],
         )
 
         query, _ = self.query_and_parameters()
@@ -410,11 +419,7 @@ class YdbJobStateStoreTest(unittest.TestCase):
             query,
         )
 
-        self.assertIn(
-            "cleanup_pending = true",
-            query,
-        )
-
+        self.assertIn("cleanup_pending = true", query)
         self.assertIn("lease_until <= $now", query)
 
     def test_mark_cleaned(self) -> None:
@@ -439,6 +444,6 @@ class YdbJobStateStoreTest(unittest.TestCase):
             parameters["$id"].value,
             self.lease.id,
         )
-        
+
 if __name__ == "__main__":
     unittest.main()

@@ -35,3 +35,18 @@ output "ydb_table" {
   description = "Имя таблицы задач"
   value       = local.tasks_table_name
 }
+
+output "ymq_queue_url" {
+  description = "URL основной очереди задач"
+  value       = yandex_message_queue.jobs.id
+}
+
+output "ymq_queue_arn" {
+  description = "ARN основной очереди задач"
+  value       = yandex_message_queue.jobs.arn
+}
+
+output "ymq_dlq_url" {
+  description = "URL очереди недоставленных сообщений"
+  value       = yandex_message_queue.dlq.id
+}

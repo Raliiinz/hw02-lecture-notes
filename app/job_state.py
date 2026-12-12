@@ -5,12 +5,11 @@ from dataclasses import dataclass
 from uuid import uuid4
 
 import ydb
-
-from app.models import JobStage
+from app.models import JobStage, JobStatus
 
 
 LEASE_SECONDS = 360
-JOB_TIMEOUT_SECONDS = 900
+JOB_TIMEOUT_SECONDS = 780
 MAINTENANCE_BATCH_SIZE = 50
 
 NEXT_STAGE = {
@@ -423,11 +422,13 @@ class YdbJobStateStore:
             for row in self.execute(query, {})
         ]
 
-    def list_cleanup_pending(self) -> list[str]:
+    def list_cleanup_pending(
+        self,
+    ) -> list[tuple[str, JobStatus]]:
         query = f"""
             $now = CurrentUtcTimestamp();
 
-            SELECT id
+            SELECT id, status
             FROM {self.table}
             WHERE status IN ("COMPLETED"u, "ERROR"u)
                 AND cleanup_pending = true
@@ -440,7 +441,7 @@ class YdbJobStateStore:
         """
 
         return [
-            row["id"]
+            (row["id"], JobStatus(row["status"]))
             for row in self.execute(query, {})
         ]
 

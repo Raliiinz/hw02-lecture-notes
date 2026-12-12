@@ -94,7 +94,7 @@ class ObjectStorage:
             raise TemporaryProcessingError(
                 "Не удалось прочитать текст из Object Storage."
             ) from error
-        
+
     def upload_pdf(
         self,
         file_path: Path,
@@ -218,4 +218,19 @@ class ObjectStorage:
             raise TemporaryProcessingError(
                 "Не удалось удалить временные "
                 "файлы из Object Storage."
+            ) from error
+
+    def delete_failed_pdf(self, job_id: str) -> None:
+        key = f"results/{UUID(job_id)}.pdf"
+
+        try:
+            self.client.delete_object(
+                Bucket=self.bucket_name,
+                Key=key,
+            )
+
+        except (BotoCoreError, ClientError) as error:
+            raise TemporaryProcessingError(
+                "Не удалось удалить PDF "
+                "неуспешной задачи."
             ) from error

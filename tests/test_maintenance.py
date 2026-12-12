@@ -9,7 +9,7 @@ from app.errors import (
 )
 from app.job_state import YdbJobStateStore
 from app.maintenance import Maintenance
-from app.models import JobStage
+from app.models import JobStage, JobStatus
 
 
 class MaintenanceTest(unittest.TestCase):
@@ -101,7 +101,7 @@ class MaintenanceTest(unittest.TestCase):
 
     def test_cleanup_jobs(self) -> None:
         self.state.list_cleanup_pending.return_value = [
-            self.job_id
+            (self.job_id, JobStatus.COMPLETED)
         ]
 
         operations = Mock()
@@ -130,7 +130,7 @@ class MaintenanceTest(unittest.TestCase):
 
     def test_cleanup_failure(self) -> None:
         self.state.list_cleanup_pending.return_value = [
-            self.job_id
+            (self.job_id, JobStatus.COMPLETED)
         ]
 
         self.storage.delete_job_temp.side_effect = (
@@ -169,6 +169,30 @@ class MaintenanceTest(unittest.TestCase):
             ],
         )
 
+    def test_cleanup_failed_job_pdf(self) -> None:
+        self.state.list_cleanup_pending.return_value = [
+            (self.job_id, JobStatus.ERROR)
+        ]
+
+        self.assertEqual(
+            self.maintenance.cleanup_jobs(),
+            1,
+        )
+
+        self.storage.delete_failed_pdf.assert_called_once_with(
+            self.job_id
+        )
+
+    def test_run_with_dead_letter_queue(self) -> None:
+        self.maintenance.dead_letter = Mock()
+        self.maintenance.dead_letter.drain.return_value = 2
+
+        result = self.maintenance.run()
+
+        self.assertEqual(
+            result["dead_letters"],
+            2,
+        )
 
 if __name__ == "__main__":
     unittest.main()

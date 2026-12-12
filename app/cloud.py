@@ -1,5 +1,12 @@
 import os
+from app.storage import (
+    ObjectStorage,
+    STORAGE_ENDPOINT,
+    STORAGE_REGION,
+)
 
+from app.dead_letter import DeadLetterQueue
+from app.job_state import YdbJobStateStore
 from functools import lru_cache
 
 import boto3
@@ -71,3 +78,43 @@ def get_web_app() -> WebApp:
 
 def handler(event, context):
     return get_web_app().handle(event)
+
+@lru_cache(maxsize=1)
+def get_storage() -> ObjectStorage:
+    client = boto3.client(
+        "s3",
+        endpoint_url=STORAGE_ENDPOINT,
+        region_name=STORAGE_REGION,
+        aws_access_key_id=os.environ["AWS_ACCESS_KEY_ID"],
+        aws_secret_access_key=os.environ["AWS_SECRET_ACCESS_KEY"],
+        config=Config(
+            signature_version="s3v4",
+            connect_timeout=5,
+            read_timeout=30,
+            request_checksum_calculation="when_required",
+            response_checksum_validation="when_required",
+            s3={"addressing_style": "path"},
+            retries={"total_max_attempts": 2},
+        ),
+    )
+
+    return ObjectStorage(
+        client=client,
+        bucket_name=os.environ["BUCKET_NAME"],
+    )
+
+
+@lru_cache(maxsize=1)
+def get_state_store() -> YdbJobStateStore:
+    return YdbJobStateStore(
+        pool=get_ydb_pool(),
+        table_name=os.environ["YDB_TABLE"],
+    )
+
+
+@lru_cache(maxsize=1)
+def get_dead_letter() -> DeadLetterQueue:
+    return DeadLetterQueue(
+        client=get_queue().client,
+        queue_url=os.environ["YMQ_DLQ_URL"],
+    )
