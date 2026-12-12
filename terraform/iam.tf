@@ -18,3 +18,9 @@ resource "yandex_lockbox_secret_iam_member" "app_secrets" {
   role      = "lockbox.payloadViewer"
   member    = "serviceAccount:${yandex_iam_service_account.app.id}"
 }
+
+resource "yandex_resourcemanager_folder_iam_member" "language_models" {
+  folder_id = var.folder_id
+  role      = "ai.languageModels.user"
+  member    = "serviceAccount:${yandex_iam_service_account.app.id}"
+}
