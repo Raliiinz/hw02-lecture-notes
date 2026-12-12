@@ -221,5 +221,94 @@ class ObjectStorageTest(unittest.TestCase):
         with self.assertRaises(TemporaryProcessingError):
             self.storage.object_exists("temp/test.txt")
 
+    def test_delete_job_temp(self) -> None:
+        job_id = str(uuid4())
+        prefix = f"temp/{job_id}/"
+
+        self.client.list_objects_v2.side_effect = [
+            {
+                "Contents": [
+                    {"Key": f"{prefix}video.mp4"},
+                    {"Key": f"{prefix}summary.txt"},
+                ],
+            },
+            {},
+        ]
+
+        deleted = self.storage.delete_job_temp(job_id)
+
+        self.assertEqual(deleted, 2)
+
+        for arguments in (
+            self.client.list_objects_v2.call_args_list
+        ):
+            self.assertEqual(
+                arguments.kwargs["Prefix"],
+                prefix,
+            )
+
+        deleted_keys = [
+            arguments.kwargs["Key"]
+            for arguments in (
+                self.client.delete_object.call_args_list
+            )
+        ]
+
+        self.assertEqual(
+            deleted_keys,
+            [
+                f"{prefix}video.mp4",
+                f"{prefix}summary.txt",
+            ],
+        )
+
+    def test_delete_empty_job_temp(self) -> None:
+        self.client.list_objects_v2.return_value = {}
+
+        deleted = self.storage.delete_job_temp(
+            str(uuid4())
+        )
+
+        self.assertEqual(deleted, 0)
+        self.client.delete_object.assert_not_called()
+
+    def test_delete_job_temp_wrong_prefix(self) -> None:
+        from app.errors import PermanentProcessingError
+
+        job_id = str(uuid4())
+
+        self.client.list_objects_v2.return_value = {
+            "Contents": [
+                {"Key": f"results/{job_id}.pdf"}
+            ],
+        }
+
+        with self.assertRaises(PermanentProcessingError):
+            self.storage.delete_job_temp(job_id)
+
+        self.client.delete_object.assert_not_called()
+
+    def test_delete_job_temp_failure(self) -> None:
+        from botocore.exceptions import ClientError
+        from app.errors import TemporaryProcessingError
+
+        job_id = str(uuid4())
+
+        self.client.list_objects_v2.return_value = {
+            "Contents": [
+                {"Key": f"temp/{job_id}/video.mp4"}
+            ],
+        }
+
+        self.client.delete_object.side_effect = (
+            ClientError(
+                {"Error": {"Code": "503"}},
+                "DeleteObject",
+            )
+        )
+
+        with self.assertRaises(TemporaryProcessingError):
+            self.storage.delete_job_temp(job_id)
+            
 if __name__ == "__main__":
     unittest.main()

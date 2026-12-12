@@ -3,7 +3,10 @@ from urllib.parse import quote
 from uuid import UUID
 from botocore.exceptions import BotoCoreError, ClientError
 
-from app.errors import TemporaryProcessingError
+from app.errors import (
+    PermanentProcessingError,
+    TemporaryProcessingError,
+)
 
 
 STORAGE_ENDPOINT = "https://storage.yandexcloud.net"
@@ -164,4 +167,55 @@ class ObjectStorage:
         except BotoCoreError as error:
             raise TemporaryProcessingError(
                 "Ошибка соединения с Object Storage."
+            ) from error
+
+    def delete_job_temp(self, job_id: str) -> int:
+        prefix = f"temp/{UUID(job_id)}/"
+
+        deleted = 0
+
+        try:
+            for _ in range(10):
+                response = self.client.list_objects_v2(
+                    Bucket=self.bucket_name,
+                    Prefix=prefix,
+                    MaxKeys=100,
+                )
+
+                objects = response.get("Contents", [])
+
+                if not objects:
+                    if response.get("IsTruncated"):
+                        raise TemporaryProcessingError(
+                            "Получен неполный список "
+                            "временных объектов."
+                        )
+
+                    return deleted
+
+                for item in objects:
+                    key = item["Key"]
+
+                    if not key.startswith(prefix):
+                        raise PermanentProcessingError(
+                            "Обнаружен недопустимый "
+                            "ключ временного объекта."
+                        )
+
+                    self.client.delete_object(
+                        Bucket=self.bucket_name,
+                        Key=key,
+                    )
+
+                    deleted += 1
+
+            raise TemporaryProcessingError(
+                "Не удалось удалить все временные "
+                "файлы за один вызов."
+            )
+
+        except (BotoCoreError, ClientError) as error:
+            raise TemporaryProcessingError(
+                "Не удалось удалить временные "
+                "файлы из Object Storage."
             ) from error

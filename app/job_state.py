@@ -10,6 +10,8 @@ from app.models import JobStage
 
 
 LEASE_SECONDS = 360
+JOB_TIMEOUT_SECONDS = 900
+MAINTENANCE_BATCH_SIZE = 50
 
 NEXT_STAGE = {
     JobStage.PREPARE: JobStage.POLL,
@@ -94,6 +96,9 @@ class YdbJobStateStore:
                 AND status IN (
                     "QUEUED"u,
                     "PROCESSING"u
+                )
+                AND created_at > (
+                    $now - Interval("PT{JOB_TIMEOUT_SECONDS}S")
                 )
                 AND (
                     next_attempt_at IS NULL
@@ -332,4 +337,138 @@ class YdbJobStateStore:
             parameters={
                 "$error_message": self.utf8(message),
             },
+        )
+
+    def list_overdue(self) -> list[str]:
+        query = f"""
+            $now = CurrentUtcTimestamp();
+
+            SELECT id
+            FROM {self.table}
+            WHERE status IN ("QUEUED"u, "PROCESSING"u)
+                AND created_at <= (
+                    $now - Interval("PT{JOB_TIMEOUT_SECONDS}S")
+                )
+            ORDER BY created_at ASC
+            LIMIT {MAINTENANCE_BATCH_SIZE};
+        """
+
+        return [
+            row["id"]
+            for row in self.execute(query, {})
+        ]
+
+    def expire_overdue(self, job_id: str) -> bool:
+        query = f"""
+            DECLARE $id AS Utf8;
+            DECLARE $message AS Utf8;
+
+            $now = CurrentUtcTimestamp();
+
+            UPDATE {self.table}
+            SET
+                status = "ERROR"u,
+                updated_at = $now,
+                completed_at = $now,
+                error_message = $message,
+                next_attempt_at = NULL,
+                cleanup_pending = true
+            WHERE id = $id
+                AND status IN ("QUEUED"u, "PROCESSING"u)
+                AND created_at <= (
+                    $now - Interval("PT{JOB_TIMEOUT_SECONDS}S")
+                )
+            RETURNING id;
+        """
+
+        return bool(
+            self.execute(
+                query,
+                {
+                    "$id": self.utf8(job_id),
+                    "$message": self.utf8(
+                        "Превышено допустимое время "
+                        "обработки лекции."
+                    ),
+                },
+            )
+        )
+
+    def list_recoverable(
+        self,
+    ) -> list[tuple[str, JobStage]]:
+        query = f"""
+            $now = CurrentUtcTimestamp();
+
+            SELECT id, stage
+            FROM {self.table}
+            WHERE status IN ("QUEUED"u, "PROCESSING"u)
+                AND created_at > (
+                    $now - Interval("PT{JOB_TIMEOUT_SECONDS}S")
+                )
+                AND (
+                    lease_until IS NULL
+                    OR lease_until <= $now
+                )
+                AND (
+                    next_attempt_at IS NULL
+                    OR next_attempt_at <= $now
+                )
+            ORDER BY created_at ASC
+            LIMIT {MAINTENANCE_BATCH_SIZE};
+        """
+
+        return [
+            (row["id"], JobStage(row["stage"]))
+            for row in self.execute(query, {})
+        ]
+
+    def list_cleanup_pending(self) -> list[str]:
+        query = f"""
+            $now = CurrentUtcTimestamp();
+
+            SELECT id
+            FROM {self.table}
+            WHERE status IN ("COMPLETED"u, "ERROR"u)
+                AND cleanup_pending = true
+                AND (
+                    lease_until IS NULL
+                    OR lease_until <= $now
+                )
+            ORDER BY completed_at ASC
+            LIMIT {MAINTENANCE_BATCH_SIZE};
+        """
+
+        return [
+            row["id"]
+            for row in self.execute(query, {})
+        ]
+
+    def mark_cleaned(self, job_id: str) -> bool:
+        query = f"""
+            DECLARE $id AS Utf8;
+
+            $now = CurrentUtcTimestamp();
+
+            UPDATE {self.table}
+            SET
+                cleanup_pending = false,
+                updated_at = $now,
+                lease_token = NULL,
+                lease_until = NULL
+            WHERE id = $id
+                AND status IN ("COMPLETED"u, "ERROR"u)
+                AND cleanup_pending = true
+                AND (
+                    lease_until IS NULL
+                    OR lease_until <= $now
+                )
+            RETURNING id;
+        """
+
+        return bool(
+            self.execute(
+                query,
+                {"$id": self.utf8(job_id)},
+            )
         )
