@@ -1,0 +1,18 @@
+{
+    "id": "Utf8",
+    "title": "Utf8",
+    "video_url": "Utf8",
+    "created_at": "Timestamp",
+    "updated_at": "Timestamp",
+    "completed_at": "Timestamp",
+    "status": "Utf8",
+    "stage": "Utf8",
+    "operation_ids": "Utf8",
+    "pdf_key": "Utf8",
+    "error_message": "Utf8",
+    "attempt_count": "Uint32",
+    "next_attempt_at": "Timestamp",
+    "lease_until": "Timestamp",
+    "lease_token": "Utf8",
+    "cleanup_pending": "Bool"
+}

@@ -1,6 +1,8 @@
 import base64
 import unittest
+from unittest.mock import patch
 
+from app.errors import QueuePublishError
 from datetime import datetime, timezone
 from urllib.parse import urlencode
 
@@ -177,6 +179,26 @@ class WebAppTest(unittest.TestCase):
         })
 
         self.assertEqual(response["statusCode"], 404)
+
+    def test_queue_failure_preserves_job(self) -> None:
+        with patch.object(
+            self.queue,
+            "enqueue",
+            side_effect=QueuePublishError("Очередь недоступна"),
+        ):
+            with self.assertLogs("app.web", level="WARNING"):
+                response = self.submit_job(
+                    "Тестовая лекция",
+                    "invalid-url",
+                )
+
+        self.assertEqual(response["statusCode"], 303)
+
+        jobs = self.repository.list_all()
+
+        self.assertEqual(len(jobs), 1)
+        self.assertEqual(jobs[0].status, JobStatus.QUEUED)
+        self.assertEqual(len(self.queue.list_messages()), 0)
 
 
 if __name__ == "__main__":

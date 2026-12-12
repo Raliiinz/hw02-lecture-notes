@@ -1,13 +1,14 @@
 import base64
-
+import logging
 from pathlib import Path
 from typing import Protocol
 from urllib.parse import parse_qs
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
-
+from app.errors import QueuePublishError
 from app.models import Job, JobStage, JobStatus
 
+logger = logging.getLogger(__name__)
 
 class JobRepository(Protocol):
     def create(self, job: Job) -> None: ...
@@ -127,7 +128,14 @@ class WebApp:
         )
 
         self.repository.create(job)
-        self.queue.enqueue(job.id, job.stage)
+
+        try:
+            self.queue.enqueue(job.id, job.stage)
+        except QueuePublishError:
+            logger.warning(
+                "Не удалось отправить задачу %s в очередь",
+                job.id,
+            )
 
         return redirect("/jobs")
 
