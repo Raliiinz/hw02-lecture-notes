@@ -48,3 +48,6 @@ output/
 
 # macOS
 .DS_Store
+
+# Generated deployment package
+/build/

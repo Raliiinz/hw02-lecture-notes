@@ -1,0 +1,13 @@
+**
+
+!build/
+!build/function.zip
+
+!requirements-dev.txt
+
+!tests/
+!tests/**
+
+**/__pycache__/
+**/*.pyc
+**/.DS_Store
