@@ -24,3 +24,9 @@ resource "yandex_resourcemanager_folder_iam_member" "language_models" {
   role      = "ai.languageModels.user"
   member    = "serviceAccount:${yandex_iam_service_account.app.id}"
 }
+
+resource "yandex_ydb_database_iam_member" "app_database" {
+  database_id = yandex_ydb_database_serverless.notes.id
+  role        = "ydb.editor"
+  member      = "serviceAccount:${yandex_iam_service_account.app.id}"
+}

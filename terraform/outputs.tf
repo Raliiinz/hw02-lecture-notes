@@ -17,3 +17,21 @@ output "lockbox_secret_id" {
   description = "Идентификатор секрета Lockbox"
   value       = yandex_lockbox_secret.credentials.id
 }
+
+output "ydb_endpoint" {
+  description = "Endpoint для подключения к YDB"
+  value = split(
+    "/?database=",
+    yandex_ydb_database_serverless.notes.ydb_full_endpoint
+  )[0]
+}
+
+output "ydb_database" {
+  description = "Путь к базе данных YDB"
+  value       = yandex_ydb_database_serverless.notes.database_path
+}
+
+output "ydb_table" {
+  description = "Имя таблицы задач"
+  value       = local.tasks_table_name
+}

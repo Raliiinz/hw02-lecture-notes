@@ -20,6 +20,17 @@ Terraform.
 - Terraform
 - Yandex Cloud
 
+## Особенности локального тестирования
+
+Для подключения к YDB Serverless необходимо доступное
+gRPC-соединение через TCP-порт 2135.
+
+При возникновении ошибок ConnectionFailure или TimeoutError
+рекомендуется проверить настройки VPN, прокси и сетевого
+подключения.
+
+Интеграционный тест YDB расположен в scripts/ydb_smoke.py.
+
 ## Техническое задание
 
 https://docs.itiscl.ru/vvot/2026-2027/hw/hw02/index.html
