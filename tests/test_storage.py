@@ -186,6 +186,40 @@ class ObjectStorageTest(unittest.TestCase):
             )
 
         self.client.generate_presigned_url.assert_not_called()
-        
+
+    def test_object_exists(self) -> None:
+        self.assertTrue(
+            self.storage.object_exists("temp/test.txt")
+        )
+
+        self.client.head_object.assert_called_once_with(
+            Bucket="test-bucket",
+            Key="temp/test.txt",
+        )
+
+    def test_object_does_not_exist(self) -> None:
+        from botocore.exceptions import ClientError
+
+        self.client.head_object.side_effect = ClientError(
+            {"Error": {"Code": "404"}},
+            "HeadObject",
+        )
+
+        self.assertFalse(
+            self.storage.object_exists("temp/missing.txt")
+        )
+
+    def test_object_exists_access_denied(self) -> None:
+        from botocore.exceptions import ClientError
+        from app.errors import TemporaryProcessingError
+
+        self.client.head_object.side_effect = ClientError(
+            {"Error": {"Code": "403"}},
+            "HeadObject",
+        )
+
+        with self.assertRaises(TemporaryProcessingError):
+            self.storage.object_exists("temp/test.txt")
+
 if __name__ == "__main__":
     unittest.main()

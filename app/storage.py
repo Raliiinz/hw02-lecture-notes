@@ -138,3 +138,30 @@ class ObjectStorage:
                 "Не удалось сформировать ссылку "
                 "для скачивания PDF."
             ) from error
+
+    def object_exists(self, key: str) -> bool:
+        try:
+            self.client.head_object(
+                Bucket=self.bucket_name,
+                Key=key,
+            )
+
+            return True
+
+        except ClientError as error:
+            code = error.response.get(
+                "Error", {}
+            ).get("Code")
+
+            if code in {"404", "NoSuchKey", "NotFound"}:
+                return False
+
+            raise TemporaryProcessingError(
+                "Не удалось проверить наличие объекта "
+                "в Object Storage."
+            ) from error
+
+        except BotoCoreError as error:
+            raise TemporaryProcessingError(
+                "Ошибка соединения с Object Storage."
+            ) from error
