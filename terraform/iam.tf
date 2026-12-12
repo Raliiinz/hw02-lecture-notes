@@ -1,0 +1,20 @@
+resource "yandex_resourcemanager_folder_iam_member" "speechkit" {
+  folder_id = var.folder_id
+  role      = "ai.speechkit-stt.user"
+  member    = "serviceAccount:${yandex_iam_service_account.app.id}"
+}
+
+resource "yandex_storage_bucket_iam_binding" "app_storage" {
+  bucket = yandex_storage_bucket.notes.bucket
+  role   = "storage.editor"
+
+  members = [
+    "serviceAccount:${yandex_iam_service_account.app.id}"
+  ]
+}
+
+resource "yandex_lockbox_secret_iam_member" "app_secrets" {
+  secret_id = yandex_lockbox_secret.credentials.id
+  role      = "lockbox.payloadViewer"
+  member    = "serviceAccount:${yandex_iam_service_account.app.id}"
+}
