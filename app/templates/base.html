@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Генератор конспектов{% endblock %}</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f5f6f8;
+            color: #24292f;
+            line-height: 1.6;
+        }
+
+        header {
+            background: #ffffff;
+            border-bottom: 1px solid #e0e3e8;
+        }
+
+        nav {
+            max-width: 1200px;
+            margin: auto;
+            padding: 16px 24px;
+            display: flex;
+            gap: 24px;
+        }
+
+        nav a {
+            color: #34445a;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        main {
+            max-width: 1200px;
+            margin: 40px auto;
+            padding: 0 24px;
+        }
+
+        h1 {
+            line-height: 1.3;
+            margin-top: 0;
+        }
+
+        .muted {
+            color: #68717d;
+        }
+
+        .card {
+            background: white;
+            border: 1px solid #e0e3e8;
+            border-radius: 12px;
+            padding: 28px;
+        }
+
+        .form-card {
+            max-width: 640px;
+            margin: 0 auto;
+        }
+
+        label {
+            display: block;
+            margin-top: 20px;
+            margin-bottom: 6px;
+            font-weight: 600;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            font: inherit;
+            border: 1px solid #cbd2dc;
+            border-radius: 6px;
+        }
+
+        button, .button {
+            display: inline-block;
+            margin-top: 24px;
+            padding: 11px 20px;
+            background: #345b91;
+            border: none;
+            border-radius: 6px;
+            color: white;
+            font: inherit;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        button:hover, .button:hover {
+            background: #284873;
+        }
+
+        .error {
+            padding: 12px;
+            background: #fce8e8;
+            color: #9c2929;
+            border-radius: 6px;
+        }
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 14px 12px;
+            border-bottom: 1px solid #e0e3e8;
+            vertical-align: top;
+            overflow-wrap: anywhere;
+        }
+
+        th {
+            background: #f5f6f8;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-weight: 600;
+        }
+
+        .QUEUED {
+            background: #fff2cc;
+            color: #846500;
+        }
+
+        .PROCESSING {
+            background: #e2edff;
+            color: #245591;
+        }
+
+        .COMPLETED {
+            background: #e2f4e8;
+            color: #237a42;
+        }
+
+        .ERROR {
+            background: #fce8e8;
+            color: #9c2929;
+        }
+
+        .job-id {
+            min-width: 130px;
+            font-family: monospace;
+            font-size: 12px;
+        }
+
+        .video-url {
+            min-width: 160px;
+            max-width: 260px;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <nav>
+            <a href="/">Создать конспект</a>
+            <a href="/jobs">Список задач</a>
+        </nav>
+    </header>
+
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+</body>
+</html>

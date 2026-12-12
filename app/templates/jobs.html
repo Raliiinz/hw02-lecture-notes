@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}Список задач{% endblock %}
+
+{% block content %}
+<h1>Список задач</h1>
+
+<p class="muted">
+    Обновите страницу, чтобы увидеть актуальные статусы задач.
+</p>
+
+<div class="card">
+    {% if jobs %}
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Дата и время (UTC)</th>
+                        <th>ID</th>
+                        <th>Название лекции</th>
+                        <th>Ссылка на видео</th>
+                        <th>Статус</th>
+                        <th>Результат</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for job in jobs %}
+                    <tr>
+                        <td>
+                            {{ job.created_at.strftime('%d.%m.%Y %H:%M') }}
+                        </td>
+
+                        <td class="job-id">{{ job.id }}</td>
+
+                        <td>{{ job.title }}</td>
+
+                        <td class="video-url">{{ job.video_url }}</td>
+
+                        <td>
+                            <span class="status {{ job.status.value }}">
+                                {{ job.status_label }}
+                            </span>
+                        </td>
+
+                        <td>
+                            {% if job.status.value == "COMPLETED" and job.pdf_key %}
+                                <a href="/jobs/{{ job.id }}/download">
+                                    Скачать PDF
+                                </a>
+                            {% elif job.status.value == "ERROR" %}
+                                <span class="error">
+                                    {{ job.error_message }}
+                                </span>
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="muted">Задач пока нет.</p>
+    {% endif %}
+
+    <a class="button" href="/">Создать новую задачу</a>
+</div>
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}Создание конспекта{% endblock %}
+
+{% block content %}
+<div class="card form-card">
+    <h1>Генератор конспектов лекций</h1>
+
+    <p class="muted">
+        Введите название лекции и публичную ссылку
+        на видеозапись на Яндекс Диске.
+        Система сформирует конспект в формате PDF.
+    </p>
+
+    {% if error %}
+        <p class="error">{{ error }}</p>
+    {% endif %}
+
+    <form action="/jobs" method="post">
+        <label for="title">Название лекции</label>
+        <input
+            id="title"
+            name="title"
+            type="text"
+            placeholder="ВвОТ: Лекция № 1"
+            value="{{ title | default('') }}"
+            required
+        >
+
+        <label for="video_url">Ссылка на видео</label>
+        <input
+            id="video_url"
+            name="video_url"
+            type="text"
+            placeholder="https://disk.yandex.ru/..."
+            value="{{ video_url | default('') }}"
+            required
+        >
+
+        <button type="submit">Создать конспект</button>
+    </form>
+</div>
+{% endblock %}
