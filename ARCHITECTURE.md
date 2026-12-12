@@ -372,6 +372,27 @@ Lifecycle-правило не применяется к готовым PDF-до�
 
 Записи о задачах и готовые PDF сохраняются на протяжении
 всего времени эксплуатации системы.
+PDF-документы формируются с помощью библиотеки ReportLab.
+
+Для корректного отображения кириллицы и латиницы
+используются встроенные в приложение шрифты Noto Sans.
+Шрифты и их лицензия распространяются вместе с приложением.
+
+Название лекции размещается внутри PDF-документа
+и в его метаданных.
+
+При формировании документа Markdown-заголовки, абзацы,
+маркированные и нумерованные списки преобразуются
+в оформленные элементы PDF.
+
+Переносы текста, разбивка на страницы и нумерация страниц
+выполняются автоматически.
+
+Готовый PDF сохраняется в Object Storage по ключу
+results/<job_id>.pdf с типом содержимого application/pdf.
+
+Ключ объекта сохраняется в метаданных соответствующей
+задачи в YDB на этапе GENERATE_PDF.
 
 ## 8. Безопасность
 
@@ -657,3 +678,6 @@ REST API. Аутентификация выполняется с помощью 
 - https://aistudio.yandex.ru/ru/docs/ai-studio/concepts/generation/models
 - https://aistudio.yandex.ru/ru/docs/ai-studio/text-generation/api-ref/TextGeneration/completion
 - https://aistudio.yandex.ru/ru/docs/ai-studio/operations/generation/evaluate-request
+- https://docs.reportlab.com/reportlab/userguide/
+- https://github.com/notofonts/noto-fonts
+- https://yandex.cloud/ru/docs/storage/operations/objects/link-for-download

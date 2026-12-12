@@ -1,7 +1,7 @@
 import io
 import tempfile
 import unittest
-
+from uuid import uuid4
 from pathlib import Path
 from unittest.mock import Mock
 
@@ -122,6 +122,70 @@ class ObjectStorageTest(unittest.TestCase):
                 "temp/job-1/transcript.txt",
             )
 
+    def test_upload_pdf(self) -> None:
+        job_id = str(uuid4())
 
+        with tempfile.TemporaryDirectory() as directory:
+            file = Path(directory) / "lecture.pdf"
+
+            file.write_bytes(b"%PDF-test")
+
+            key = self.storage.upload_pdf(
+                file_path=file,
+                job_id=job_id,
+            )
+
+        self.assertEqual(
+            key,
+            f"results/{job_id}.pdf",
+        )
+
+        arguments = self.client.put_object.call_args
+
+        self.assertEqual(
+            arguments.kwargs["Key"],
+            key,
+        )
+
+        self.assertEqual(
+            arguments.kwargs["ContentType"],
+            "application/pdf",
+        )
+
+    def test_create_download_url(self) -> None:
+        key = f"results/{uuid4()}.pdf"
+
+        self.client.generate_presigned_url.return_value = (
+            "https://example.com/signed-url"
+        )
+
+        url = self.storage.create_download_url(key)
+
+        self.assertEqual(
+            url,
+            "https://example.com/signed-url",
+        )
+
+        self.client.generate_presigned_url.assert_called_once_with(
+            ClientMethod="get_object",
+            Params={
+                "Bucket": "test-bucket",
+                "Key": key,
+                "ResponseContentDisposition": (
+                    'attachment; filename="lecture-notes.pdf"'
+                ),
+            },
+            ExpiresIn=300,
+            HttpMethod="GET",
+        )
+
+    def test_download_url_for_temporary_file(self) -> None:
+        with self.assertRaises(ValueError):
+            self.storage.create_download_url(
+                "temp/job-1/audio/part_000.ogg"
+            )
+
+        self.client.generate_presigned_url.assert_not_called()
+        
 if __name__ == "__main__":
     unittest.main()

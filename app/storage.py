@@ -1,6 +1,6 @@
 from pathlib import Path
 from urllib.parse import quote
-
+from uuid import UUID
 from botocore.exceptions import BotoCoreError, ClientError
 
 from app.errors import TemporaryProcessingError
@@ -90,4 +90,51 @@ class ObjectStorage:
         ) as error:
             raise TemporaryProcessingError(
                 "Не удалось прочитать текст из Object Storage."
+            ) from error
+        
+    def upload_pdf(
+        self,
+        file_path: Path,
+        job_id: str,
+    ) -> str:
+        key = f"results/{UUID(job_id)}.pdf"
+
+        self.upload_file(
+            file_path=file_path,
+            key=key,
+            content_type="application/pdf",
+        )
+
+        return key
+
+    def create_download_url(
+        self,
+        key: str,
+    ) -> str:
+        if not (
+            key.startswith("results/")
+            and key.endswith(".pdf")
+        ):
+            raise ValueError(
+                "Недопустимый ключ PDF-документа"
+            )
+
+        try:
+            return self.client.generate_presigned_url(
+                ClientMethod="get_object",
+                Params={
+                    "Bucket": self.bucket_name,
+                    "Key": key,
+                    "ResponseContentDisposition": (
+                        'attachment; filename="lecture-notes.pdf"'
+                    ),
+                },
+                ExpiresIn=300,
+                HttpMethod="GET",
+            )
+
+        except (BotoCoreError, ClientError) as error:
+            raise TemporaryProcessingError(
+                "Не удалось сформировать ссылку "
+                "для скачивания PDF."
             ) from error
