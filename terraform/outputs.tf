@@ -50,3 +50,33 @@ output "ymq_dlq_url" {
   description = "URL очереди недоставленных сообщений"
   value       = yandex_message_queue.dlq.id
 }
+
+output "website_url" {
+  description = "Public HTTPS URL of the application"
+  value       = "https://${yandex_api_gateway.notes.domain}"
+}
+
+output "web_function_id" {
+  description = "Web function ID"
+  value       = yandex_function.app["web"].id
+}
+
+output "worker_function_id" {
+  description = "Worker function ID"
+  value       = yandex_function.app["worker"].id
+}
+
+output "maintenance_function_id" {
+  description = "Maintenance function ID"
+  value       = yandex_function.app["maintenance"].id
+}
+
+output "worker_trigger_id" {
+  description = "Message Queue trigger ID"
+  value       = yandex_function_trigger.worker.id
+}
+
+output "maintenance_trigger_id" {
+  description = "Maintenance timer trigger ID"
+  value       = yandex_function_trigger.maintenance.id
+}

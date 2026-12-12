@@ -35,3 +35,9 @@ resource "yandex_resourcemanager_folder_iam_member" "ymq" {
   role      = "ymq.admin"
   member    = "serviceAccount:${yandex_iam_service_account.app.id}"
 }
+
+resource "yandex_resourcemanager_folder_iam_member" "function_invoker" {
+  folder_id = var.folder_id
+  role      = "functions.functionInvoker"
+  member    = "serviceAccount:${yandex_iam_service_account.app.id}"
+}
