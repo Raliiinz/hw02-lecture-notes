@@ -35,10 +35,15 @@ locals {
 resource "yandex_function" "app" {
   for_each = local.functions
 
-  folder_id          = var.folder_id
-  name               = "${var.prefix}-lecture-notes-${each.key}"
-  description        = "Lecture notes generator: ${each.key}"
-  user_hash          = filesha256(local.function_archive)
+  folder_id   = var.folder_id
+  name        = "${var.prefix}-lecture-notes-${each.key}"
+  description = "Lecture notes generator: ${each.key}"
+  user_hash = sha256(jsonencode({
+    archive     = filesha256(local.function_archive)
+    settings    = each.value
+    environment = local.function_environment
+    ffmpeg_path = each.key == "worker" ? "/function/code/imageio_ffmpeg/binaries/ffmpeg-linux-x86_64-v7.0.2" : ""
+  }))
   runtime            = "python312"
   entrypoint         = each.value.entrypoint
   memory             = each.value.memory
@@ -46,7 +51,12 @@ resource "yandex_function" "app" {
   service_account_id = yandex_iam_service_account.app.id
   concurrency        = 1
 
-  environment = local.function_environment
+  environment = merge(
+    local.function_environment,
+    each.key == "worker" ? {
+      IMAGEIO_FFMPEG_EXE = "/function/code/imageio_ffmpeg/binaries/ffmpeg-linux-x86_64-v7.0.2"
+    } : {}
+  )
 
   dynamic "secrets" {
     for_each = toset([

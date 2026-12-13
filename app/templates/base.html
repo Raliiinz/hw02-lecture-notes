@@ -97,10 +97,12 @@
         }
 
         .error {
+            display: block;
             padding: 12px;
             background: #fce8e8;
             color: #9c2929;
             border-radius: 6px;
+            overflow-wrap: anywhere;
         }
 
         .table-container {
@@ -109,6 +111,7 @@
 
         table {
             width: 100%;
+            min-width: 1050px;
             border-collapse: collapse;
             font-size: 14px;
         }
@@ -130,6 +133,8 @@
             padding: 4px 10px;
             border-radius: 6px;
             font-weight: 600;
+            white-space: nowrap;
+            overflow-wrap: normal;
         }
 
         .QUEUED {
@@ -161,6 +166,17 @@
         .video-url {
             min-width: 160px;
             max-width: 260px;
+        }
+        th:nth-child(5),
+        td:nth-child(5) {
+            white-space: nowrap;
+            min-width: 180px;
+        }
+
+        th:nth-child(6),
+        td:nth-child(6) {
+            min-width: 220px;
+            max-width: 360px;
         }
     </style>
 </head>

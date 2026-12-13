@@ -1,9 +1,10 @@
 import csv
 import shutil
 import subprocess
-
+import logging
 from pathlib import Path
-
+import os
+import sys
 import imageio_ffmpeg
 
 from app.errors import (
@@ -11,7 +12,7 @@ from app.errors import (
     TemporaryProcessingError,
 )
 
-
+logger = logging.getLogger(__name__)
 DEFAULT_SEGMENT_SECONDS = 30 * 60
 DEFAULT_MAX_DURATION_SECONDS = 8 * 60 * 60
 DEFAULT_TIMEOUT_SECONDS = 120
@@ -61,7 +62,17 @@ class AudioExtractor:
 
         try:
             ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
+
+            logger.info(
+                "FFmpeg executable: %s",
+                ffmpeg,
+            )
+
         except RuntimeError as error:
+            logger.exception(
+                "FFmpeg executable discovery failed"
+            )
+
             raise TemporaryProcessingError(
                 "Не удалось найти исполняемый файл FFmpeg."
             ) from error
@@ -122,9 +133,32 @@ class AudioExtractor:
                 errors="replace",
                 timeout=self.timeout_seconds,
                 check=False,
+                close_fds=sys.platform != "linux",
+                env=(
+                    {
+                        "PATH": os.defpath,
+                        "LANG": "C.UTF-8",
+                    }
+                    if sys.platform == "linux"
+                    else None
+                ),
             )
 
             if result.returncode != 0:
+                logger.error(
+                    "FFmpeg failed: returncode=%s, "
+                    "stderr=%r, input_size=%s",
+                    result.returncode,
+                    result.stderr[-4000:],
+                    video_path.stat().st_size,
+                )
+
+                if result.returncode < 0:
+                    raise TemporaryProcessingError(
+                        "Произошёл внутренний сбой "
+                        "при извлечении аудиодорожки."
+                    )
+
                 self.handle_ffmpeg_error(result.stderr)
 
             audio_files = sorted(
@@ -178,6 +212,10 @@ class AudioExtractor:
             ) from error
 
         except OSError as error:
+            logger.exception(
+                "FFmpeg execution or audio file operation failed"
+            )
+
             raise TemporaryProcessingError(
                 "Не удалось обработать или сохранить аудиофайлы."
             ) from error

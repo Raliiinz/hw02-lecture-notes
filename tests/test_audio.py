@@ -226,6 +226,26 @@ class AudioExtractorTest(unittest.TestCase):
 
         self.assertFalse(self.output_dir.exists())
 
+    def test_ffmpeg_aborted(self) -> None:
+        with patch(
+            "app.audio.subprocess.run",
+            return_value=subprocess.CompletedProcess(
+                args=["ffmpeg"],
+                returncode=-6,
+                stdout="",
+                stderr="epoll_wait error: Bad file descriptor",
+            ),
+        ):
+            with self.assertRaisesRegex(
+                TemporaryProcessingError,
+                "внутренний сбой",
+            ):
+                self.extractor.extract(
+                    self.video_path,
+                    self.output_dir,
+                )
 
+        self.assertFalse(self.output_dir.exists())
+        
 if __name__ == "__main__":
     unittest.main()
