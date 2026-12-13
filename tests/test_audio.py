@@ -246,6 +246,6 @@ class AudioExtractorTest(unittest.TestCase):
                 )
 
         self.assertFalse(self.output_dir.exists())
-        
+
 if __name__ == "__main__":
     unittest.main()

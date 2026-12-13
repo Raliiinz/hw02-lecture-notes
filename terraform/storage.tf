@@ -20,7 +20,7 @@ resource "yandex_storage_bucket" "notes" {
     }
 
     expiration {
-      days = 3
+      days = 1
     }
   }
 }
