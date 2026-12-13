@@ -14,16 +14,20 @@ API Gateway, Cloud Functions, Message Queue, Managed Service for YDB, Object Sto
 
 ## Развёртывание
 
-Необходимы Git, Python 3.12, Terraform (>= 1.5, < 2.0) и настроенный Yandex Cloud CLI (`yc init`). Профиль CLI должен указывать на нужные облако и каталог; необходимы права на создание ресурсов и назначение IAM-ролей.
+Необходимы Git, Python 3.12, Terraform (>= 1.5, < 2.0) и Yandex Cloud CLI. Настройте CLI (`yc init`), выбрав своё облако и каталог с правами на создание ресурсов и назначение IAM-ролей.
 
 ```bash
 git clone https://github.com/Raliiinz/hw02-lecture-notes.git
 cd hw02-lecture-notes
 python3.12 -m scripts.build_package
+```
 
+Задайте параметры своего облака и каталога. Замените `vvot00` на свой префикс без завершающего дефиса. Имя бакета `<prefix>-lecture-notes` должно быть глобально уникальным.
+
+```bash
 export TF_VAR_cloud_id="$(yc config get cloud-id)"
 export TF_VAR_folder_id="$(yc config get folder-id)"
-export TF_VAR_prefix="vvot02"
+export TF_VAR_prefix="vvot00"
 export YC_TOKEN="$(yc iam create-token)"
 
 terraform -chdir=terraform init
@@ -32,17 +36,17 @@ terraform -chdir=terraform apply -parallelism=1 tfplan
 terraform -chdir=terraform output -raw website_url
 ```
 
-Для другого каталога укажите свой префикс, например `vvot00`. Имя создаваемого бакета должно быть свободно. Все облачные ресурсы и ключи создаются Terraform, зависимости Python устанавливаются в Cloud Functions. Docker используется только для локального тестирования. При недоступности реестра провайдеров используйте [зеркало Yandex Cloud](https://yandex.cloud/ru/docs/tutorials/infrastructure-management/terraform-quickstart).
+Все облачные ресурсы создаются Terraform, зависимости Python устанавливаются в Cloud Functions. Docker для развёртывания не требуется. При недоступности реестра провайдеров настройте [зеркало Yandex Cloud](https://yandex.cloud/ru/docs/tutorials/infrastructure-management/terraform-quickstart).
 
-Откройте полученный HTTPS-адрес, введите название лекции и ссылку на видео. Обновляйте список задач до появления ссылки на скачивание PDF.
+Откройте полученный HTTPS-адрес, создайте задачу с названием лекции и публичной ссылкой на MP4. Обновляйте список задач до завершения обработки и скачайте PDF.
 
 ## Удаление ресурсов
 
-В том же каталоге проекта и с теми же параметрами развёртывания выполните:
+Из корня проекта в том же терминале (или повторно задав те же `TF_VAR_*`):
 
 ```bash
 export YC_TOKEN="$(yc iam create-token)"
 terraform -chdir=terraform destroy -parallelism=1
 ```
 
-Команда удаляет также PDF и историю задач. Не публикуйте токены, Terraform state и сохранённые планы.
+При удалении инфраструктуры удаляются также PDF и история задач. Не публикуйте токены, Terraform state и сохранённые планы.
