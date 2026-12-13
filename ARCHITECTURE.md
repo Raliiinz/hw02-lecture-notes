@@ -3,31 +3,33 @@
 ## 1. Диаграмма компонентов
 
 ```mermaid
+%%{init: {"htmlLabels": false, "flowchart": {"htmlLabels": false, "curve": "linear"}}}%%
 flowchart TD
     User["Пользователь"]
     Disk["API Яндекс Диска"]
 
     subgraph YC["Yandex Cloud"]
         API["API Gateway"]
-        Web["Cloud Functions: Web"]
-        Q["Message Queue: jobs"]
-        DLQ["Message Queue: DLQ"]
+        Web["Web"]
+        Q["YMQ jobs"]
+        DLQ["YMQ DLQ"]
         QT["Триггер очереди"]
-        W["Cloud Functions: Worker"]
-        TT["Триггер по таймеру"]
-        M["Cloud Functions: Maintenance"]
+        W["Worker"]
+        TT["Таймер"]
+        M["Maintenance"]
         DB["YDB Serverless"]
-        S["Приватный Object Storage"]
+        S["Object Storage"]
         STT["SpeechKit"]
-        GPT["AI Studio: YandexGPT"]
-        IAM["IAM: сервисный аккаунт и ключи"]
-        RM["Resource Manager: роли каталога"]
+        GPT["YandexGPT"]
+        IAM["IAM"]
+        RM["Resource Manager"]
         L["Lockbox"]
+        Scale["Scaling policy"]
 
         API --> Web
         Web --> DB
         Web --> Q
-        Web --> S
+        Web -.->|Подпись URL| S
         Q --> QT
         QT --> W
         Q --> DLQ
@@ -36,7 +38,7 @@ flowchart TD
         W --> STT
         W --> GPT
         W --> Q
-        STT -->|Чтение аудио| S
+        STT --> S
         TT --> M
         M --> DB
         M --> S
@@ -49,18 +51,19 @@ flowchart TD
         IAM -.-> Web
         IAM -.-> W
         IAM -.-> M
-        IAM -. Статические ключи .-> L
+        IAM -.-> L
         L -.-> Web
         L -.-> W
         L -.-> M
+        Scale -.-> W
     end
 
     User -->|HTTPS| API
     W -->|HTTPS| Disk
-    User -->|Подписанный HTTPS URL| S
+    User -->|HTTPS URL| S
 ```
 
-API Gateway принимает HTTPS-запросы и вызывает Web. Очередь и её триггер запускают Worker; Maintenance по таймеру восстанавливает задачи и очищает файлы. Сплошные стрелки показывают рабочие взаимодействия, пунктирные — предоставление прав и ключей.
+Web, Worker и Maintenance — облачные функции; YMQ jobs и YMQ DLQ — основная очередь и очередь недоставленных сообщений. API Gateway вызывает Web, триггер очереди запускает Worker, а таймер — Maintenance. Object Storage — приватный бакет, из которого SpeechKit читает аудио, а пользователь скачивает PDF по подписанному HTTPS URL. Пунктиром обозначены права сервисного аккаунта, передача статических ключей через Lockbox, политика масштабирования Worker и формирование подписанной ссылки без запроса к бакету.
 
 ## 2. Диаграммы последовательности
 
@@ -82,7 +85,7 @@ sequenceDiagram
     else Поля заполнены
         W->>D: Создание задачи QUEUED
         W->>Q: job_id, PREPARE
-        Note over W,Q: При сбое отправки Maintenance восстановит сообщение
+        Note over W,Q: При сбое отправки Maintenance повторит отправку
         W-->>A: HTTP 303 на /jobs
         A-->>U: Перенаправление
         U->>A: GET /jobs
@@ -116,9 +119,9 @@ sequenceDiagram
     W->>S: Аудиофрагменты и их список
     loop Для каждого нового аудиофрагмента
         W->>R: Запуск асинхронного распознавания
-        R->>S: Чтение аудио
         R-->>W: Идентификатор операции
         W->>D: Сохранение идентификатора
+        Note over R,S: SpeechKit читает аудио асинхронно
     end
     W->>D: Стадия POLL
     W->>Q: POLL через 10 секунд
