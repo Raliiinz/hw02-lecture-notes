@@ -34,6 +34,9 @@ terraform -chdir=terraform init
 terraform -chdir=terraform plan -parallelism=1 -out=tfplan
 terraform -chdir=terraform apply -parallelism=1 tfplan
 terraform -chdir=terraform output -raw website_url
+
+# Открыть приложение в браузере (macOS)
+open "$(terraform -chdir=terraform output -raw website_url)"
 ```
 
 Все облачные ресурсы создаются Terraform, зависимости Python устанавливаются в Cloud Functions. Docker для развёртывания не требуется. При недоступности реестра провайдеров настройте [зеркало Yandex Cloud](https://yandex.cloud/ru/docs/tutorials/infrastructure-management/terraform-quickstart).
