@@ -52,4 +52,4 @@ export YC_TOKEN="$(yc iam create-token)"
 terraform -chdir=terraform destroy -parallelism=1
 ```
 
-При удалении инфраструктуры удаляются также PDF и история задач. Не публикуйте токены, Terraform state и сохранённые планы.
+При удалении инфраструктуры удаляются также PDF и история задач.
